@@ -101,6 +101,11 @@ export interface TranslationStrings {
   audioLoading: string;
   audioError: string;
   audioUnsupported: string;
+  tabUploadFile: string;
+  tabPasteText: string;
+  pastePlaceholder: string;
+  analyzeTextButton: string;
+  trySampleButton: string;
 }
 
 export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
@@ -170,6 +175,11 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     audioLoading: 'Preparing voice...',
     audioError: 'Could not play audio right now. Please tap Listen to retry.',
     audioUnsupported: 'Audio playback is not supported in this browser.',
+    tabUploadFile: 'File or Photo',
+    tabPasteText: 'Paste Text',
+    pastePlaceholder: 'Paste a contract clause, bank message, invoice terms, or any confusing text...',
+    analyzeTextButton: 'Explain This Text',
+    trySampleButton: 'Try Sample Contract',
   },
   fr: {
     brandName: 'Baseera',
@@ -237,6 +247,11 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     audioLoading: 'Préparation de la voix...',
     audioError: 'Impossible de lire l’audio pour le moment. Réessayez.',
     audioUnsupported: 'La lecture audio n’est pas prise en charge par ce navigateur.',
+    tabUploadFile: 'Fichier ou Photo',
+    tabPasteText: 'Coller un texte',
+    pastePlaceholder: 'Collez une clause de contrat, un message bancaire ou un texte administratif...',
+    analyzeTextButton: 'Analyser ce texte',
+    trySampleButton: 'Tester un exemple',
   },
   ar: {
     brandName: 'بصيرة',
@@ -304,6 +319,11 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     audioLoading: 'جارٍ تجهيز الصوت...',
     audioError: 'تعذر تشغيل الصوت الآن. اضغط على استماع للمحاولة مجدداً.',
     audioUnsupported: 'تشغيل الصوت غير مدعوم في هذا المتصفح.',
+    tabUploadFile: 'ملف أو صورة',
+    tabPasteText: 'لصق نص',
+    pastePlaceholder: 'ألصق نص العقد أو رسالة البنك أو الفاتورة أو أي بند غير واضح هنا...',
+    analyzeTextButton: 'اشرح هذا النص',
+    trySampleButton: 'جرّب نموذج عقد',
   },
   darija: {
     brandName: 'بصيرة',
@@ -371,5 +391,10 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     audioLoading: 'كنوجدو الصوت...',
     audioError: 'ما قدرناش نخدمو الصوت دابا، عاود برك على سمع.',
     audioUnsupported: 'هاد المتصفح ما كيدعمش القراءة الصوتية.',
+    tabUploadFile: 'ملف ولا تصويرة',
+    tabPasteText: 'لصق نص',
+    pastePlaceholder: 'حط هنا نص ديال عقد، ميساج د البنكة، ولا أي كتابة بغيتي تفهمها...',
+    analyzeTextButton: 'شرح ليا هاد النص',
+    trySampleButton: 'جرب مثال عقد كراء',
   },
 };

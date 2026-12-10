@@ -434,16 +434,11 @@ app.post('/api/analyze-stream', async (req, res) => {
     const systemInstruction =
       'You are Baseera (بصيرة), an ultra-fast document analyst. Output strictly valid NDJSON lines grounded in the file. Keep every field concise.';
 
-    const streamFromModel = async (useSecondaryModel: boolean) => {
-      const model = useSecondaryModel ? 'gemini-4-hydrogen' : 'gemini-3.5-flash-lite';
-      const config = useSecondaryModel
-        ? { systemInstruction, thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
-        : { systemInstruction };
-
+    const streamFromModel = async () => {
       const streamIter = await ai.models.generateContentStream({
-        model,
+        model: 'gemini-3.5-flash-lite',
         contents: { parts: [part, { text: streamPrompt }] },
-        config,
+        config: { systemInstruction },
       });
 
       let buffer = '';
@@ -467,26 +462,8 @@ app.post('/api/analyze-stream', async (req, res) => {
         }
       };
 
-      const iterator = streamIter[Symbol.asyncIterator]();
-      let firstChunk = true;
-
-      while (true) {
-        const nextPromise = iterator.next();
-        if (firstChunk && !useSecondaryModel) {
-          const timeoutPromise = new Promise<never>((_, reject) =>
-            setTimeout(() => reject(new Error('FIRST_TOKEN_TIMEOUT')), 12000)
-          );
-          const result = await Promise.race([nextPromise, timeoutPromise]);
-          firstChunk = false;
-          if (result.done) break;
-          buffer += result.value.text ?? '';
-        } else {
-          const result = await nextPromise;
-          firstChunk = false;
-          if (result.done) break;
-          buffer += result.value.text ?? '';
-        }
-
+      for await (const chunk of streamIter) {
+        buffer += chunk.text ?? '';
         const lines = buffer.split('\n');
         buffer = lines.pop() ?? '';
         for (const line of lines) {
@@ -599,15 +576,18 @@ app.post('/api/analyze-stream', async (req, res) => {
     };
 
     try {
-      await streamFromModel(false);
+      await streamFromModel();
     } catch (primaryErr) {
       console.warn('Primary stream failed, falling back to structured JSON:', primaryErr);
+      if (isTransientBusyError(primaryErr)) {
+        await sleep(800);
+      }
       try {
         await runStructuredFallback();
       } catch (structuredErr) {
         if (isTransientBusyError(structuredErr)) {
-          await sleep(600);
-          await streamFromModel(true);
+          await sleep(1200);
+          await runStructuredFallback();
         } else {
           throw structuredErr;
         }
@@ -734,9 +714,8 @@ app.post('/api/analyze', async (req, res) => {
     const sharedSystemInstruction =
       'You are Baseera (بصيرة), a fast document analyst. Keep explanations concise and strictly grounded in the file.';
 
-    let analysisResponse;
-    try {
-      analysisResponse = await ai.models.generateContent({
+    const runAnalyzeOnce = () =>
+      ai.models.generateContent({
         model: 'gemini-3.5-flash-lite',
         contents: { parts: [part, { text: analysisPrompt }] },
         config: {
@@ -745,18 +724,14 @@ app.post('/api/analyze', async (req, res) => {
           responseSchema: baseSchema,
         },
       });
+
+    let analysisResponse;
+    try {
+      analysisResponse = await runAnalyzeOnce();
     } catch (primaryErr) {
       if (isTransientBusyError(primaryErr)) {
-        analysisResponse = await ai.models.generateContent({
-          model: 'gemini-4-hydrogen',
-          contents: { parts: [part, { text: analysisPrompt }] },
-          config: {
-            systemInstruction: sharedSystemInstruction,
-            responseMimeType: 'application/json',
-            responseSchema: baseSchema,
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-          },
-        });
+        await sleep(900);
+        analysisResponse = await runAnalyzeOnce();
       } else {
         throw primaryErr;
       }
@@ -904,40 +879,25 @@ app.post('/api/ask-stream', async (req, res) => {
     const askInstruction =
       'You are Baseera (بصيرة). Answer questions strictly grounded in the user document.';
 
-    const runStream = async (useSecondary: boolean) => {
+    const runStream = async () => {
       const streamIter = await ai.models.generateContentStream({
-        model: useSecondary ? 'gemini-4-hydrogen' : 'gemini-3.5-flash-lite',
+        model: 'gemini-3.5-flash-lite',
         contents: { parts },
-        config: useSecondary
-          ? { systemInstruction: askInstruction, thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
-          : { systemInstruction: askInstruction },
+        config: { systemInstruction: askInstruction },
       });
 
-      const iterator = streamIter[Symbol.asyncIterator]();
-      let firstChunk = true;
-      while (true) {
-        const nextPromise = iterator.next();
-        const result =
-          firstChunk && !useSecondary
-            ? await Promise.race([
-                nextPromise,
-                new Promise<never>((_, reject) =>
-                  setTimeout(() => reject(new Error('FIRST_TOKEN_TIMEOUT')), 8000)
-                ),
-              ])
-            : await nextPromise;
-        firstChunk = false;
-        if (result.done) break;
-        const delta = result.value.text ?? '';
+      for await (const chunk of streamIter) {
+        const delta = chunk.text ?? '';
         if (delta) sendEvent('chunk', { text: delta });
       }
     };
 
     try {
-      await runStream(false);
+      await runStream();
     } catch (primaryErr) {
       if (isTransientBusyError(primaryErr)) {
-        await runStream(true);
+        await sleep(800);
+        await runStream();
       } else {
         throw primaryErr;
       }
@@ -1012,13 +972,11 @@ app.post('/api/ask', async (req, res) => {
       });
     } catch (primaryErr) {
       if (isTransientBusyError(primaryErr)) {
+        await sleep(800);
         response = await ai.models.generateContent({
-          model: 'gemini-4-hydrogen',
+          model: 'gemini-3.5-flash-lite',
           contents: { parts },
-          config: {
-            ...askConfig,
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-          },
+          config: askConfig,
         });
       } else {
         throw primaryErr;

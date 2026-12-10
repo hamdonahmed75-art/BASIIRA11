@@ -71,7 +71,7 @@ async function prepareFileBase64(file: File): Promise<{ base64: string; mimeType
         const objectUrl = URL.createObjectURL(file);
         img.onload = () => {
           URL.revokeObjectURL(objectUrl);
-          const maxDim = 1200;
+          const maxDim = 1024;
           let { width, height } = img;
           if (width > maxDim || height > maxDim) {
             if (width >= height) {
@@ -91,7 +91,7 @@ async function prepareFileBase64(file: File): Promise<{ base64: string; mimeType
             return;
           }
           ctx.drawImage(img, 0, 0, width, height);
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
           const commaIdx = dataUrl.indexOf(',');
           resolve({
             base64: commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : dataUrl,

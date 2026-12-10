@@ -198,13 +198,11 @@ export const SpeechPlayer: React.FC<SpeechPlayerProps> = ({
           let message = t.audioError;
           try {
             const errJson = (await res.json()) as { error?: string; code?: string };
-            if (errJson.code === 'MODEL_BUSY') {
-              message = t.modelBusyError;
-            } else if (errJson.error) {
+            if (errJson.code !== 'MODEL_BUSY' && errJson.error) {
               message = errJson.error;
             }
           } catch {
-            // Keep default message
+            // Keep default audio error message
           }
           throw new Error(message);
         }
